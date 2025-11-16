@@ -1,224 +1,295 @@
-# Smart Transport Management System for Farmers
+# Smart e-Procurement & Vendor Scoring System
 
-A comprehensive web-based transport management platform that connects rural farmers with urban markets, enabling efficient tracking and management of vehicles, drivers, bookings, and produce transportation.
+A comprehensive web-based e-procurement system with intelligent vendor scoring, built with PHP and MongoDB. Features role-based access control, transparent bidding processes, and objective scoring mechanisms.
 
-## 🎯 Project Overview
+## 🎯 Features
 
-This system facilitates the transportation of agricultural produce from rural farms to urban markets, providing real-time tracking, billing, and stakeholder collaboration features.
+### Core Functionality
+- **Role-Based System**: Admin and Vendor roles with appropriate access controls
+- **Tender Management**: Create, manage, and track procurement tenders (Admin)
+- **Vendor Registration**: Self-service vendor registration and profile management
+- **Bid Submission**: Vendors can browse open tenders and submit bids
+- **Objective Scoring**: Multi-criteria scoring system (Price, Compliance, Quality, Delivery)
+- **Audit Logging**: Complete audit trail of all system actions
+- **CSRF Protection**: Security tokens for form submissions
+- **Password Security**: Bcrypt password hashing
 
-## ✨ Key Features
-
-### User Management
-- **User Authentication & Access Control**: Secure login for farmers, administrators, drivers, and loaders
-- **Registration & Membership**: Registration system for farmers, urban consumers, transport providers, and stakeholders
-- **Role-based Access**: Admin-only privileges for sensitive operations
-
-### Transport Management
-- **Booking & Transport Requests**: Farmers can request transport for their produce
-- **Vehicle & Driver Management**: Admin can add, edit, and remove vehicles and drivers
-- **Vehicle Categorization**: Vehicles categorized by type (pickup, refrigerated truck, lorry) based on produce type
-- **Driver Allocation**: Automatic driver assignment based on transport requests
-
-### Financial Management
-- **Trip Cost Calculation**: Calculate costs based on distance, produce type, and vehicle
-- **Billing System**: Generate bills for each customer
-- **Payment Tracking**: Customers can view bills and payment status
-
-### Tracking & Monitoring
-- **Real-Time Tracking**: Track vehicles in real-time
-- **Produce Monitoring**: Farmers can monitor condition of goods during transit
-- **Live Notifications**: Delivery status and estimated arrival times
-- **Route Planning**: Optimize routes for timely delivery and fuel efficiency
-
-### Collaboration
-- **Feedback System**: Users can review transport service experience
-- **Stakeholder Interaction**: Enable farmers to unite for collective bargaining
-- **Communication**: Facilitate communication between drivers, farmers, and administrators
+### User Experience
+- **Responsive Design**: Works on desktop, tablet, and mobile devices
+- **Accessible**: WCAG compliant with semantic HTML, keyboard navigation, and screen reader support
+- **Print-Friendly**: Optimized print stylesheets for reports and documents
+- **Browser Independent**: Works without JavaScript (graceful degradation)
+- **No Orphan Pages**: All pages are linked and accessible
 
 ## 🛠️ Technology Stack
 
-### Frontend
-- HTML5, CSS3
-- Bootstrap 5 (Responsive Design)
-- JavaScript (jQuery)
-- Real-time updates with AJAX
+- **Backend**: PHP 7.4+
+- **Database**: MongoDB (using MongoDB PHP Library or extension)
+- **Frontend**: HTML5, CSS3, Bootstrap 5
+- **Security**: CSRF tokens, password hashing, input sanitization
 
-### Backend
-- PHP 7.4+
-- Apache Server
-- RESTful API Architecture
+## 📋 Prerequisites
 
-### Database
-- MySQL 5.7+
-- phpMyAdmin for database management
+- PHP 7.4 or higher
+- MongoDB 4.0 or higher
+- MongoDB PHP Driver or MongoDB PHP Library
+- Web server (Apache/Nginx)
+- Composer (optional, for MongoDB PHP Library)
 
-### Development Tools
-- Visual Studio Code IDE
-- Git for version control
+## 🚀 Installation
+
+### 1. Clone or Download
+
+```bash
+git clone https://github.com/yourusername/smart-eprocurement-system.git
+cd smart-eprocurement-system
+```
+
+### 2. Install MongoDB PHP Driver
+
+**Option A: Using PECL (Recommended)**
+```bash
+pecl install mongodb
+```
+
+**Option B: Using Composer**
+```bash
+composer require mongodb/mongodb
+```
+
+**Option C: Enable MongoDB Extension**
+- Download MongoDB extension for your PHP version
+- Enable in `php.ini`: `extension=mongodb.so` (Linux) or `extension=mongodb.dll` (Windows)
+
+### 3. Configure Database
+
+Edit `config/database.php` and update MongoDB connection settings:
+
+```php
+define('MONGODB_HOST', 'localhost');
+define('MONGODB_PORT', 27017);
+define('MONGODB_DB', 'eprocure');
+define('MONGODB_USER', ''); // Optional
+define('MONGODB_PASS', ''); // Optional
+```
+
+Or set environment variables:
+```bash
+export MONGODB_HOST=localhost
+export MONGODB_PORT=27017
+export MONGODB_DB=eprocure
+```
+
+### 4. Configure Application
+
+Edit `config/config.php` and update `BASE_URL`:
+
+```php
+define('BASE_URL', 'http://localhost/eprocurement_system/public');
+```
+
+### 5. Initialize Database
+
+Visit the initialization script in your browser:
+```
+http://your-domain/config/init_db.php?key=init_2024_secure
+```
+
+Or run from command line:
+```bash
+php config/init_db.php
+```
+
+This will:
+- Create MongoDB collections
+- Create indexes
+- Create default admin user:
+  - **Email**: admin@example.com
+  - **Password**: Admin@123
+
+**⚠️ IMPORTANT**: Change the default admin password after first login!
+
+### 6. Set File Permissions
+
+```bash
+chmod 755 uploads/
+chmod 644 config/config.php
+```
+
+### 7. Web Server Configuration
+
+**Apache**: Point DocumentRoot to the `/public` directory
+
+**Nginx**: Configure root to `/public` directory
 
 ## 📁 Project Structure
 
 ```
 smart-eprocurement-system/
 ├── config/
-│   ├── database.php          # Database configuration
-│   └── config.php            # General configuration
+│   ├── config.php          # Application configuration
+│   ├── database.php        # MongoDB connection
+│   └── init_db.php         # Database initialization
 ├── includes/
-│   ├── header.php            # Common header
-│   ├── footer.php            # Common footer
-│   └── functions.php         # Utility functions
-├── admin/
-│   ├── dashboard.php         # Admin dashboard
-│   ├── users.php             # User management
-│   ├── vehicles.php          # Vehicle management
-│   ├── drivers.php           # Driver management
-│   └── bookings.php          # Booking management
-├── farmer/
-│   ├── dashboard.php         # Farmer dashboard
-│   ├── booking.php           # Create booking
-│   ├── bookings.php          # View bookings
-│   └── profile.php           # Farmer profile
-├── driver/
-│   ├── dashboard.php         # Driver dashboard
-│   ├── trips.php             # View assigned trips
-│   └── tracking.php          # Update trip status
+│   ├── functions.php       # Utility functions
+│   ├── header.php          # Common header
+│   └── footer.php          # Common footer
+├── public/                 # Web root
+│   ├── index.php           # Home page
+│   ├── login.php           # Login page
+│   ├── logout.php          # Logout handler
+│   ├── admin/              # Admin pages
+│   │   ├── dashboard.php
+│   │   ├── tenders.php
+│   │   ├── tender-add.php
+│   │   └── bids.php
+│   └── vendor/             # Vendor pages
+│       ├── register.php
+│       ├── dashboard.php
+│       ├── tenders.php
+│       ├── bid-submit.php
+│       └── bids.php
 ├── assets/
-│   ├── css/
-│   │   └── style.css         # Custom styles
-│   ├── js/
-│   │   └── main.js           # Custom JavaScript
-│   └── images/               # Images and icons
-├── api/
-│   ├── auth.php              # Authentication API
-│   ├── booking.php           # Booking API
-│   ├── tracking.php          # Tracking API
-│   └── billing.php           # Billing API
-├── database/
-│   └── schema.sql            # Database schema
-├── auth/
-│   ├── login.php             # Login page
-│   ├── register.php          # Registration page
-│   └── logout.php            # Logout handler
-├── index.php                 # Home page
-└── README.md                 # Project documentation
+│   └── css/
+│       └── style.css       # Custom styles
+├── uploads/                # File uploads directory
+└── README.md
 ```
 
-## 🗄️ Database Schema
+## 🗄️ Database Schema (MongoDB Collections)
 
-### Tables
-- `users` - User accounts (farmers, customers, admins)
-- `drivers` - Driver information
-- `vehicles` - Vehicle details
-- `bookings` - Transport booking requests
-- `trips` - Trip/transportation records
-- `billing` - Billing and payment records
-- `feedback` - User feedback and reviews
-- `routes` - Route information and optimization
+### Collections
 
-## 🚀 Installation & Setup
+1. **users**: User accounts (admin, vendor)
+   - `_id`, `email`, `password_hash`, `full_name`, `role`, `status`, `created_at`
 
-### Prerequisites
-- PHP 7.4 or higher
-- MySQL 5.7 or higher
-- Apache Server
-- phpMyAdmin (optional)
+2. **vendor_profiles**: Vendor company information
+   - `_id`, `user_id`, `company_name`, `company_address`, `tax_id`, `contact_person`
 
-### Installation Steps
+3. **tenders**: Procurement tenders
+   - `_id`, `title`, `description`, `deadline`, `status`, `created_by`, `created_at`
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/elijahok/smart-eprocurement-system.git
-   cd smart-eprocurement-system
-   ```
+4. **bids**: Vendor bids on tenders
+   - `_id`, `tender_id`, `vendor_id`, `amount`, `notes`, `status`, `created_at`
 
-2. **Database Setup**
-   - Create a MySQL database named `transport_system`
-   - Import the database schema from `database/schema.sql`
-   - Update database credentials in `config/database.php`
+5. **scores**: Bid scoring results
+   - `_id`, `bid_id`, `price_score`, `compliance_score`, `quality_score`, `delivery_score`, `total_score`
 
-3. **Configuration**
-   - Update `config/config.php` with your settings
-   - Configure Apache virtual host (if needed)
-
-4. **Access the Application**
-   - Open browser and navigate to `http://localhost/smart-eprocurement-system`
-   - Default admin credentials: (to be set during installation)
+6. **audit_log**: System audit trail
+   - `_id`, `user_id`, `action`, `details`, `ip_address`, `created_at`
 
 ## 👥 User Roles
 
-1. **Administrator**
-   - Manage users, drivers, and vehicles
-   - Assign drivers to bookings
-   - View all bookings and reports
-   - System configuration
+### Administrator
+- Create and manage tenders
+- Review and score vendor bids
+- View system statistics
+- Manage vendor accounts
 
-2. **Farmer**
-   - Create transport booking requests
-   - View booking status
-   - Track produce during transit
-   - View bills and payment history
+### Vendor
+- Register and manage profile
+- Browse open tenders
+- Submit bids
+- View bid status and scores
 
-3. **Driver**
-   - View assigned trips
-   - Update trip status
-   - Real-time location updates
+## 📊 Scoring System
 
-4. **Customer/Urban Consumer**
-   - View account and transaction history
-   - Track deliveries
-   - Provide feedback
+Bids are scored on four criteria with weighted totals:
+
+- **Price** (40%): Cost competitiveness
+- **Compliance** (20%): Adherence to requirements
+- **Quality** (20%): Quality of proposal
+- **Delivery** (20%): Delivery timeline and reliability
+
+Total Score = (Price × 0.4) + (Compliance × 0.2) + (Quality × 0.2) + (Delivery × 0.2)
+
+Weights can be adjusted in `config/config.php`.
 
 ## 🔒 Security Features
 
-- Secure password hashing (bcrypt)
-- SQL injection prevention (prepared statements)
-- XSS protection
-- CSRF token validation
-- Session management
-- Role-based access control
+- **CSRF Protection**: All forms use CSRF tokens
+- **Password Hashing**: Bcrypt with secure defaults
+- **Input Sanitization**: All user inputs are sanitized
+- **SQL Injection Prevention**: MongoDB parameterized queries
+- **XSS Protection**: Output escaping
+- **Session Security**: HttpOnly cookies, secure session handling
+- **Audit Logging**: Complete action tracking
 
-## 📊 Testing
+## ✅ Quality Assurance Checklist
+
+### HTML/CSS Validation
+- Validate HTML: https://validator.w3.org/
+- Validate CSS: https://jigsaw.w3.org/css-validator/
+
+### Responsive Design
+- Test on mobile (320px+)
+- Test on tablet (768px+)
+- Test on desktop (1024px+)
+- Test font scaling up to 200% (WCAG requirement)
+
+### Accessibility
+- ✅ Semantic HTML structure
+- ✅ Proper heading hierarchy
+- ✅ Form labels and ARIA attributes
+- ✅ Keyboard navigation
+- ✅ Skip links
+- ✅ Focus indicators
+- ✅ Screen reader compatibility
+
+### Browser Compatibility
+- ✅ Chrome/Edge
+- ✅ Firefox
+- ✅ Safari
+- ✅ Opera
+- ✅ Works without JavaScript
+
+### Print Functionality
+- ✅ Print stylesheet included
+- ✅ Navigation hidden on print
+- ✅ Content prints cleanly
+- ✅ Page breaks handled
+
+## 🧪 Testing
 
 ### Functional Testing
-- User registration and authentication
-- Booking creation and management
-- Vehicle and driver management
-- Billing and payment processing
+1. User registration and login
+2. Tender creation and management
+3. Bid submission
+4. Scoring functionality
+5. Status updates
 
-### System Testing
-- Input validation
-- Edge case handling
-- Error handling
-- Performance testing
+### Security Testing
+1. CSRF token validation
+2. Input sanitization
+3. Authentication checks
+4. Role-based access control
+
+## 📝 Usage
+
+### Admin Workflow
+1. Login as admin
+2. Create tenders
+3. Review submitted bids
+4. Score bids on criteria
+5. Award contracts
+
+### Vendor Workflow
+1. Register as vendor
+2. Complete profile
+3. Browse open tenders
+4. Submit bids
+5. Track bid status and scores
 
 ## 🔮 Future Enhancements
 
-- Integration with ERP/CRM systems
-- Mobile application (iOS/Android)
-- SMS/Email notifications
-- Advanced analytics and reporting
-- Payment gateway integration
-- GPS integration for real-time tracking
-- Machine learning for route optimization
-
-## 📝 Development Methodology
-
-This project follows the **Waterfall Model**:
-1. Requirement gathering ✅
-2. System design ✅
-3. Implementation (In Progress)
-4. Testing
-5. Deployment
-6. Maintenance
-
-## 👨‍💻 Development
-
-### Contributing
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
+- Email notifications
+- Document upload/download
+- Advanced reporting and analytics
+- Multi-language support
+- API endpoints
+- Mobile application
+- Integration with payment gateways
+- Advanced search and filtering
 
 ## 📄 License
 
@@ -226,14 +297,18 @@ This project is open source and available under the MIT License.
 
 ## 👤 Author
 
-**Elijah Ok**
+**Your Name**
 
 ## 🙏 Acknowledgments
 
 - Bootstrap team for the responsive framework
+- MongoDB for the database solution
 - PHP community for excellent documentation
-- All contributors and testers
+
+## 📞 Support
+
+For issues or questions, please create an issue on GitHub or contact the development team.
 
 ---
 
-**Note**: This system is designed to bridge the gap between rural farmers and urban markets, ensuring efficient and transparent transportation of agricultural produce.
+**Note**: This system is designed to streamline procurement processes while ensuring transparency, fairness, and objective evaluation of vendor proposals.

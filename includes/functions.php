@@ -12,6 +12,9 @@
  * @return string Sanitized data
  */
 function sanitizeInput($data) {
+    if (is_array($data)) {
+        return array_map('sanitizeInput', $data);
+    }
     $data = trim($data);
     $data = stripslashes($data);
     $data = htmlspecialchars($data, ENT_QUOTES, 'UTF-8');
@@ -63,7 +66,7 @@ function hasRole($role) {
  */
 function requireLogin() {
     if (!isLoggedIn()) {
-        header('Location: ' . BASE_URL . '/auth/login.php');
+        header('Location: ' . BASE_URL . '/login.php');
         exit();
     }
 }
@@ -104,56 +107,38 @@ function verifyCSRFToken($token) {
 }
 
 /**
- * Calculate trip cost
- * 
- * @param float $distance Distance in kilometers
- * @param string $vehicleType Type of vehicle
- * @param string $produceType Type of produce
- * @return float Total cost
- */
-function calculateTripCost($distance, $vehicleType, $produceType = '') {
-    $baseCost = 0;
-    
-    switch ($vehicleType) {
-        case VEHICLE_PICKUP:
-            $baseCost = COST_PER_KM_PICKUP;
-            break;
-        case VEHICLE_REFRIGERATED:
-            $baseCost = COST_PER_KM_REFRIGERATED;
-            break;
-        case VEHICLE_LORRY:
-            $baseCost = COST_PER_KM_LORRY;
-            break;
-        default:
-            $baseCost = COST_PER_KM_PICKUP;
-    }
-    
-    // Add premium for refrigerated produce
-    if ($produceType === 'perishable' && $vehicleType !== VEHICLE_REFRIGERATED) {
-        $baseCost *= 1.2; // 20% premium
-    }
-    
-    return $baseCost * $distance;
-}
-
-/**
  * Format currency
  * 
  * @param float $amount Amount to format
+ * @param string $currency Currency symbol
  * @return string Formatted currency string
  */
-function formatCurrency($amount) {
-    return 'KES ' . number_format($amount, 2);
+function formatCurrency($amount, $currency = 'KES') {
+    return $currency . ' ' . number_format($amount, 2);
 }
 
 /**
  * Format date
  * 
- * @param string $date Date string
+ * @param mixed $date Date (MongoDB date, timestamp, or string)
  * @param string $format Date format
  * @return string Formatted date
  */
 function formatDate($date, $format = 'Y-m-d H:i:s') {
+    if ($date instanceof MongoDB\BSON\UTCDateTime) {
+        $date = $date->toDateTime();
+    } elseif (is_array($date) && isset($date['$date'])) {
+        $date = new DateTime('@' . ($date['$date'] / 1000));
+    } elseif (is_numeric($date)) {
+        $date = new DateTime('@' . $date);
+    } else {
+        $date = new DateTime($date);
+    }
+    
+    if ($date instanceof DateTime) {
+        return $date->format($format);
+    }
+    
     return date($format, strtotime($date));
 }
 
@@ -161,21 +146,32 @@ function formatDate($date, $format = 'Y-m-d H:i:s') {
  * Get status badge HTML
  * 
  * @param string $status Status value
+ * @param string $type Type of status (tender, bid, etc.)
  * @return string HTML badge
  */
-function getStatusBadge($status) {
+function getStatusBadge($status, $type = 'default') {
     $badges = [
-        STATUS_PENDING => '<span class="badge bg-warning">Pending</span>',
-        STATUS_ASSIGNED => '<span class="badge bg-info">Assigned</span>',
-        STATUS_IN_TRANSIT => '<span class="badge bg-primary">In Transit</span>',
-        STATUS_DELIVERED => '<span class="badge bg-success">Delivered</span>',
-        STATUS_CANCELLED => '<span class="badge bg-danger">Cancelled</span>',
-        PAYMENT_PENDING => '<span class="badge bg-warning">Pending</span>',
-        PAYMENT_PAID => '<span class="badge bg-success">Paid</span>',
-        PAYMENT_OVERDUE => '<span class="badge bg-danger">Overdue</span>',
+        'tender' => [
+            TENDER_DRAFT => '<span class="badge bg-secondary">Draft</span>',
+            TENDER_OPEN => '<span class="badge bg-success">Open</span>',
+            TENDER_CLOSED => '<span class="badge bg-warning">Closed</span>',
+            TENDER_AWARDED => '<span class="badge bg-primary">Awarded</span>',
+            TENDER_CANCELLED => '<span class="badge bg-danger">Cancelled</span>',
+        ],
+        'bid' => [
+            BID_PENDING => '<span class="badge bg-warning">Pending</span>',
+            BID_UNDER_REVIEW => '<span class="badge bg-info">Under Review</span>',
+            BID_ACCEPTED => '<span class="badge bg-success">Accepted</span>',
+            BID_REJECTED => '<span class="badge bg-danger">Rejected</span>',
+        ],
+        'default' => [
+            'active' => '<span class="badge bg-success">Active</span>',
+            'inactive' => '<span class="badge bg-secondary">Inactive</span>',
+        ]
     ];
     
-    return $badges[$status] ?? '<span class="badge bg-secondary">' . ucfirst($status) . '</span>';
+    $typeBadges = $badges[$type] ?? $badges['default'];
+    return $typeBadges[$status] ?? '<span class="badge bg-secondary">' . ucfirst($status) . '</span>';
 }
 
 /**
@@ -220,27 +216,83 @@ function isValidEmail($email) {
 }
 
 /**
- * Validate phone number (Kenyan format)
+ * Log audit action
  * 
- * @param string $phone Phone number
- * @return bool True if valid
+ * @param string $action Action performed
+ * @param array $details Additional details
+ * @param string|null $userId User ID (defaults to current user)
  */
-function isValidPhone($phone) {
-    // Remove spaces and dashes
-    $phone = preg_replace('/[\s\-]/', '', $phone);
-    // Check if it's a valid Kenyan phone number
-    return preg_match('/^(?:\+254|0)[17]\d{8}$/', $phone);
+function logAudit($action, $details = [], $userId = null) {
+    try {
+        $auditLog = getCollection('audit_log');
+        $userId = $userId ?? $_SESSION['user_id'] ?? null;
+        
+        $logEntry = [
+            'user_id' => $userId,
+            'action' => $action,
+            'details' => $details,
+            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+            'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'unknown',
+            'created_at' => new MongoDB\BSON\UTCDateTime()
+        ];
+        
+        $auditLog->insertOne($logEntry);
+    } catch (Exception $e) {
+        error_log('Audit logging failed: ' . $e->getMessage());
+    }
 }
 
 /**
- * Generate random string
+ * Calculate weighted score
  * 
- * @param int $length Length of string
- * @return string Random string
+ * @param float $priceScore Price score (0-100)
+ * @param float $complianceScore Compliance score (0-100)
+ * @param float $qualityScore Quality score (0-100)
+ * @param float $deliveryScore Delivery score (0-100)
+ * @return float Total weighted score
  */
-function generateRandomString($length = 10) {
-    return substr(str_shuffle(str_repeat($x='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', ceil($length/strlen($x)) )),1,$length);
+function calculateWeightedScore($priceScore, $complianceScore, $qualityScore, $deliveryScore) {
+    $total = (
+        ($priceScore * SCORE_WEIGHT_PRICE / 100) +
+        ($complianceScore * SCORE_WEIGHT_COMPLIANCE / 100) +
+        ($qualityScore * SCORE_WEIGHT_QUALITY / 100) +
+        ($deliveryScore * SCORE_WEIGHT_DELIVERY / 100)
+    );
+    
+    return round($total, 2);
+}
+
+/**
+ * Convert MongoDB document to array
+ * 
+ * @param mixed $document MongoDB document
+ * @return array Array representation
+ */
+function mongoToArray($document) {
+    if ($document instanceof MongoDB\Model\BSONDocument) {
+        return $document->toArray();
+    } elseif (is_array($document)) {
+        return $document;
+    } else {
+        return (array) $document;
+    }
+}
+
+/**
+ * Get MongoDB ObjectId from string or ObjectId
+ * 
+ * @param mixed $id ID value
+ * @return MongoDB\BSON\ObjectId
+ */
+function getObjectId($id) {
+    if ($id instanceof MongoDB\BSON\ObjectId) {
+        return $id;
+    }
+    try {
+        return new MongoDB\BSON\ObjectId($id);
+    } catch (Exception $e) {
+        return null;
+    }
 }
 
 ?>
-

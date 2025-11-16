@@ -29,10 +29,9 @@ node_modules/
 cache/
 tmp/
 
-# Database
-*.sql.bak
+# MongoDB
 *.db
+*.sql
 
 # Configuration (if sensitive)
 # config/database.php
-

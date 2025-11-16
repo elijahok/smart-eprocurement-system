@@ -1,0 +1,11 @@
+.git
+.gitignore
+README.md
+DEPLOYMENT.md
+.vscode
+.idea
+*.log
+node_modules
+vendor
+.env.local
+

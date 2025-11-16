@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "public/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "api/**/*.php",
+      "use": "@vercel/php"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/public/$1"
+    }
+  ],
+  "env": {
+    "MONGODB_HOST": "@mongodb_host",
+    "MONGODB_PORT": "@mongodb_port",
+    "MONGODB_DB": "@mongodb_db",
+    "MONGODB_USER": "@mongodb_user",
+    "MONGODB_PASS": "@mongodb_pass"
+  }
+}
+
